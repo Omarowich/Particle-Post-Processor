@@ -38,7 +38,10 @@ import numpy as np
 # the force period equals the 2D fit (2 pi / 0.124 um^-1 = 50.7 um): f = c0 k_fit / (4 pi) = 14.6 MHz.
 K_FIT = 0.124e6                       # 1/m, force wavenumber of the 2D fit
 FLUIDS = {"legacy": dict(rho0=1180.0, c0_side=2030.0, c0_idt=1850.0, c_p=2350.0, side_from_fit=False),
-          "water": dict(rho0=998.0, c0_side=1481.0, c0_idt=1481.0, c_p=2400.0, side_from_fit=True)}
+          "water": dict(rho0=998.0, c0_side=1481.0, c0_idt=1481.0, c_p=2400.0, side_from_fit=True),
+          # "pmma": paper 1 (COMSOL) system: PMMA (1188 kg/m3, c_p 2690 m/s) in a density-matched CBX/decalin
+          # solvent; sound speed of the solvent taken as water's (1481 m/s), as in paper 1 ESI S4. Phi ~ 0.23.
+          "pmma": dict(rho0=1188.0, c0_side=1481.0, c0_idt=1481.0, c_p=2690.0, side_from_fit=True, rho_p=1188.0)}
 
 
 def fluid_params(fluid, drive, freq_MHz):
@@ -165,6 +168,7 @@ def compute(drive="side", H_um=20.0, box_half_um=25.0, freq_MHz=20.0, lid="glass
     scaled so that the peak F_y at mid-height equals F0_ref (d_n / 4000 nm)^2."""
     import arf3d_field as af
     c_p = fluid_params(fluid, drive, freq_MHz)[2] if c_p is None else c_p
+    rho_p = FLUIDS[fluid or "legacy"].get("rho_p", rho_p)
     ys, zs, p, omega, rho0, c0 = first_order(drive, H_um, box_half_um, freq_MHz, lid, fluid=fluid, **kw)
     vy, vz = acoustic_velocity(ys, zs, p, omega, rho0)
     U, W, _ = stokes_streamfunction(ys, zs, slip_velocities(ys, zs, vy, vz, omega, p, rho0, c0))
